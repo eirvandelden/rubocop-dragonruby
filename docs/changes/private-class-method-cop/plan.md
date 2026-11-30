@@ -69,7 +69,7 @@ Probe results:
 - `public_class_method :build` in a class body is reported by `DragonRuby/PublicClassMethod`, with a message that points to `class << self` with `public`.
 - Autocorrect turns `private_class_method :a, :b` inside `class Loader` into `class << self`, `private :a, :b`, `end`, at the call's indentation. The same holds for `public_class_method` and `public`.
 - A string argument is corrected too: `private_class_method "a"` becomes `private "a"` inside the block.
-- A call that cannot be rewritten with certainty is reported and left unchanged: an explicit receiver, an inline `def` argument, a splat, a variable, an array argument, no arguments, a call inside `class << self`, a call inside `Class.new do`, a call inside a method, a call inside a conditional, a call after `;` on the same line (`class A; private_class_method :a; end`), a call inside an explicit `begin … end`, a safe-navigation call (`A&.private_class_method :a`), a heredoc argument, an interpolated string or symbol argument, and a call used as a value (`class A < private_class_method(:a)`).
+- A call that cannot be rewritten with certainty is reported and left unchanged: an explicit receiver, an inline `def` argument, a splat, a variable, an array argument, no arguments, a call inside `class << self`, a call inside `Class.new do`, a call inside a method, a call inside a conditional, a call after `;` on the same line (`class A; private_class_method :a; end`), a call inside an explicit `begin … end`, a safe-navigation call (`A&.private_class_method :a`), a heredoc argument, an interpolated string or symbol argument, a comment inside the call, and a call used as a value (`class A < private_class_method(:a)`).
 - Several calls in one file, of both cops, are corrected together.
 - After correction the source parses at Ruby 3.0, every corrected call no longer yields an offense, every uncorrectable call still does, every `def` stays where it was, and a second correction pass changes nothing.
 - The cop message does not promise privacy: the doc states that the engine accepts `private` but does not enforce it, so the rewrite fixes the crash only.
@@ -190,10 +190,13 @@ class RuboCop::Cop::DragonRuby::PrivateClassMethod < RuboCop::Cop::Base
   private
 
   #: (RuboCop::AST::SendNode) -> bool
-  def correctable?(node); end # receiverless, body_level?, starts_line?, literal_names?
+  def rewritable?(node); end # receiverless, body_level?, starts_line?, literal_names?, no comment inside the call (`correctable?` clashes with `RuboCop::Cop::Base`)
 
   #: (RuboCop::AST::SendNode) -> bool
   def body_level?(node); end # the node is the class or module body, or a statement of its bare begin (no `begin` keyword)
+
+  #: (RuboCop::AST::SendNode) -> bool
+  def comment_inside?(node); end # a rewrite rebuilds the call from its arguments and would drop the comment
 
   #: (RuboCop::AST::SendNode) -> bool
   def starts_line?(node); end # only whitespace precedes the call on its line, so `class A; call; end` is refused
@@ -256,7 +259,7 @@ All files are new; the repository holds one empty root commit.
 - `lib/rubocop/cop/dragonruby_cops.rb`, `lib/rubocop/cop/dragonruby/private_class_method.rb`, `lib/rubocop/cop/dragonruby/public_class_method.rb` — cops.
 - `config/default.yml` — department and cop entries (`Enabled: true`, `Description`, `Reference`, `VersionAdded`).
 - `docs/cops/dragonruby/private_class_method.md`, `docs/cops/dragonruby/public_class_method.md` — evidence (`## Evidence`, `## Workaround`, `## Autocorrect`, `## Examples`).
-- `test/test_helper.rb` (cop runner), `test/rubocop/cop/dragonruby/private_class_method_test.rb`, `test/rubocop/cop/dragonruby/public_class_method_test.rb`, `test/rubocop/dragonruby/plugin_test.rb`, `test/rubocop/cop/dragonruby/combined_correction_test.rb`, `test/integration/cli_test.rb`, `test/docs_contract_test.rb` — tests.
+- `test/test_helper.rb`, `test/support/cop_runner.rb` (cop runner), `test/support/class_method_cop_tests.rb` (the behaviour both cop tests share), `test/support/docs_contract.rb` (the docs contract), `test/rubocop/cop/dragonruby/private_class_method_test.rb`, `test/rubocop/cop/dragonruby/public_class_method_test.rb`, `test/rubocop/dragonruby/plugin_test.rb`, `test/rubocop/cop/dragonruby/combined_correction_test.rb`, `test/integration/cli_test.rb`, `test/docs_contract_test.rb` — tests.
 - `README.md` — install, the `TargetRubyVersion: 3.0` advice, and the cop list.
 - `AGENTS.md`, `CLAUDE.md` (symlink), `REVIEW.md`, `.rubocop.yml`, `lefthook.yml`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.claude/settings.json` — baseline.
 - `BRIEF.md` stays as carried; it is untracked until `deliver` decides.
@@ -287,7 +290,7 @@ All files are new; the repository holds one empty root commit.
 - Criterion 2, offense for `public_class_method` → `test/rubocop/cop/dragonruby/public_class_method_test.rb` `test_reports_public_class_method`
 - Criterion 3, rewrite shape and indentation → both cop tests, `test_corrects_literal_symbol_arguments_in_class_body` and `test_corrects_call_nested_in_module`
 - Criterion 4, string argument → both cop tests, `test_corrects_string_argument`
-- Criterion 5, calls left unchanged → both cop tests, `test_reports_without_correcting_explicit_receiver`, `..._safe_navigation_receiver`, `..._inline_def`, `..._splat`, `..._variable`, `..._array`, `..._no_arguments`, `..._inside_singleton_class`, `..._inside_class_new_block`, `..._inside_method`, `..._inside_conditional`, `..._after_semicolon`, `..._multiline_after_semicolon`, `..._inside_explicit_begin`, `..._heredoc_argument`, `..._interpolated_argument`, `..._used_as_value`; and `test_corrects_sole_statement_and_each_statement_of_a_multi_statement_body`
+- Criterion 5, calls left unchanged → both cop tests, `test_reports_without_correcting_explicit_receiver`, `..._safe_navigation_receiver`, `..._inline_def`, `..._splat`, `..._variable`, `..._array`, `..._no_arguments`, `..._inside_singleton_class`, `..._inside_class_new_block`, `..._inside_method`, `..._inside_conditional`, `..._after_semicolon`, `..._multiline_after_semicolon`, `..._inside_explicit_begin`, `..._heredoc_argument`, `..._interpolated_argument`, `..._comment_inside_arguments`, `..._used_as_value`; and `test_corrects_sole_statement_and_each_statement_of_a_multi_statement_body`
 - Criterion 6, corrected source → both cop tests, `test_correction_parses_at_ruby_3_0_and_second_pass_changes_nothing`, `test_corrected_calls_leave_no_offense_and_uncorrectable_calls_keep_theirs`, `test_correction_moves_no_def`
 - Criterion 6a, several calls corrected together → `test/rubocop/cop/dragonruby/combined_correction_test.rb` `test_corrects_calls_of_both_cops_in_one_file`
 - Criterion 7, message and doc about privacy → both cop tests `test_message_names_the_engine_and_the_workaround_and_not_privacy`, and `test/docs_contract_test.rb` `test_docs_state_engine_does_not_enforce_privacy`
@@ -304,7 +307,7 @@ Per changed file, the unit tests expected, named as behaviour:
 - `lib/rubocop/cop/dragonruby/private_class_method.rb`: `#on_send reports and corrects correctable calls`, `#on_send reports without correcting any other call`
 - `lib/rubocop/cop/dragonruby/public_class_method.rb`: the same two behaviours with `public`
 
-Test setup: a `CopRunner` helper builds a `RuboCop::ProcessedSource` at Ruby 3.0 with the `parser_whitequark` engine, sets `ProcessedSource#config` and `#registry`, fails on a syntax error, runs cop instances through `RuboCop::Cop::Team` with `raise_error: true`, reads `report.offenses` and `report.correctors`, and applies the corrections in memory so no file is written. The CLI test writes a temporary project, runs `bundle exec rubocop` from the repository Gemfile (which loads the gem through its gemspec), and reads the exit status and output. No engine runs.
+Test setup: a `CopRunner` helper builds a `RuboCop::ProcessedSource` at Ruby 3.0 with the `parser_whitequark` engine, sets `ProcessedSource#config`, fails on a syntax error, runs cop instances through `RuboCop::Cop::Team` with `raise_error: true`, reads `report.offenses` and `report.correctors`, and applies the corrections in memory so no file is written. The CLI test writes a temporary project, runs `bundle exec rubocop` from the repository Gemfile (which loads the gem through its gemspec), and reads the exit status and output. No engine runs.
 
 ---
 Domain skills applied: software-design, diagrams, ruby-style, dependencies, new-repo-setup, rails-testing (Minitest conventions only).
