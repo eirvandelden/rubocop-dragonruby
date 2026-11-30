@@ -3,4 +3,4 @@ inherit_gem:
     - config/default.yml
 
 AllCops:
-  TargetRubyVersion: 3.4
+  TargetRubyVersion: 3.0
