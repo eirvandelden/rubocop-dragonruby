@@ -24,12 +24,15 @@ class CliTest < Minitest::Test
     output, _status = run_rubocop(<<~RUBY, "-a", show_file: true)
       class Loader
         def self.read_json; end
+        def self.build; end
         private_class_method :read_json
+        public_class_method :build
       end
     RUBY
 
     assert_includes output, "class << self"
     assert_includes output, "private :read_json"
+    assert_includes output, "public :build"
   end
 
   def test_analyses_ruby_3_0_code_on_the_host_ruby
