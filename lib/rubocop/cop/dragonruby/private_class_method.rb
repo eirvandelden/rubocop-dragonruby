@@ -71,7 +71,7 @@ module RuboCop
         # A rewrite rebuilds the call from its arguments, so a comment inside the call would be lost.
         #: (RuboCop::AST::SendNode) -> bool
         def comment_inside?(node)
-          processed_source.contains_comment?(node.source_range)
+          processed_source.comments.any? { |comment| node.source_range.contains?(comment.source_range) }
         end
 
         #: (RuboCop::AST::SendNode) -> String

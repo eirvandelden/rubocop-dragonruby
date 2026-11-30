@@ -68,6 +68,13 @@ module ClassMethodCopTests
     assert_equal expected, correct(source)
   end
 
+  def test_corrects_a_call_with_a_trailing_comment_and_keeps_the_comment
+    source = "class A\n  #{method_name} :a # used by build\nend\n"
+    expected = "class A\n  class << self\n    #{visibility} :a\n  end # used by build\nend\n"
+
+    assert_equal expected, correct(source)
+  end
+
   def test_corrects_string_argument
     expected = "class A\n  class << self\n    #{visibility} \"a\"\n  end\nend\n"
 
