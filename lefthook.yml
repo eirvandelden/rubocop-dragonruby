@@ -1,0 +1,16 @@
+remotes:
+  - git_url: https://github.com/eirvandelden/dotfiles.git
+    ref: main
+    refetch_frequency: 24h
+    configs:
+      - lefthook.yml
+
+# Git exports GIT_DIR to its hooks. In a worktree it is absolute, and Bundler's git-sourced gem
+# (rubocop-eirvandelden) then reads the wrong repository, so every Bundler job unsets it first.
+pre-commit:
+  commands:
+    tests:
+      run: |
+        unset GIT_DIR
+        bundle exec rake test
+      fail_text: "Tests failed. Run: bundle exec rake test"

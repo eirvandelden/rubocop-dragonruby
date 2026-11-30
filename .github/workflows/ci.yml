@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Ruby
+        uses: spinel-coop/setup-rv@main
+        with:
+          ruby-version: current
+          install-gems: true
+
+      - name: Lint code for consistent style
+        run: bundle exec rubocop -f github
+
+      - name: Audit gems
+        run: bundle exec bundler-audit check --update
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version: ["3.4", "4.0"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Ruby
+        uses: spinel-coop/setup-rv@main
+        with:
+          ruby-version: ${{ matrix.ruby-version }}
+          install-gems: true
+
+      - name: Run the tests
+        run: bundle exec rake test
