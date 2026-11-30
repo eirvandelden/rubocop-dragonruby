@@ -184,7 +184,7 @@ class RuboCop::Cop::DragonRuby::PrivateClassMethod < RuboCop::Cop::Base
   RESTRICT_ON_SEND = %i[private_class_method].freeze #: Array[Symbol]
 
   #: (RuboCop::AST::SendNode) -> void
-  def on_send(node); end # add_offense(node) { |corrector| corrector.replace(node, singleton_block(node)) if correctable?(node) }
+  def on_send(node); end # add_offense(node) { |corrector| corrector.replace(node, singleton_block(node)) if rewritable?(node) }
   alias on_csend on_send # a safe-navigation call is reported; it has a receiver, so it is never corrected
 
   private
