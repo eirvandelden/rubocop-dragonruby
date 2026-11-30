@@ -106,7 +106,7 @@ None.
 New terms, proposed and not yet agreed for the glossary:
 
 - **Engine evidence**: a recorded fact that DragonRuby's runtime fails on a construct: exact error text, project, engine build and workaround.
-- **Correctable call**: a `private_class_method` or `public_class_method` call that is receiverless, sits directly in a class or module body, and has only symbol or non-heredoc string literal arguments.
+- **Correctable call**: a `private_class_method` or `public_class_method` call that is receiverless, sits directly in a class or module body, has no comment inside the call, and has only symbol or non-heredoc string literal arguments.
 - **Singleton block**: the three lines `class << self`, `private :a, :b`, `end` that replace a correctable call.
 
 ### Diagrams
@@ -196,7 +196,7 @@ class RuboCop::Cop::DragonRuby::PrivateClassMethod < RuboCop::Cop::Base
   def body_level?(node); end # the node is the class or module body, or a statement of its bare begin (no `begin` keyword)
 
   #: (RuboCop::AST::SendNode) -> bool
-  def comment_inside?(node); end # a rewrite rebuilds the call from its arguments and would drop the comment
+  def comment_inside?(node); end # a rewrite rebuilds the call from its arguments and would drop a comment within the call's range; a trailing comment after the call is kept
 
   #: (RuboCop::AST::SendNode) -> bool
   def starts_line?(node); end # only whitespace precedes the call on its line, so `class A; call; end` is refused
@@ -290,7 +290,7 @@ All files are new; the repository holds one empty root commit.
 - Criterion 2, offense for `public_class_method` → `test/rubocop/cop/dragonruby/public_class_method_test.rb` `test_reports_public_class_method`
 - Criterion 3, rewrite shape and indentation → both cop tests, `test_corrects_literal_symbol_arguments_in_class_body` and `test_corrects_call_nested_in_module`
 - Criterion 4, string argument → both cop tests, `test_corrects_string_argument`
-- Criterion 5, calls left unchanged → both cop tests, `test_reports_without_correcting_explicit_receiver`, `..._safe_navigation_receiver`, `..._inline_def`, `..._splat`, `..._variable`, `..._array`, `..._no_arguments`, `..._inside_singleton_class`, `..._inside_class_new_block`, `..._inside_method`, `..._inside_conditional`, `..._after_semicolon`, `..._multiline_after_semicolon`, `..._inside_explicit_begin`, `..._heredoc_argument`, `..._interpolated_argument`, `..._comment_inside_arguments`, `..._used_as_value`; and `test_corrects_sole_statement_and_each_statement_of_a_multi_statement_body`
+- Criterion 5, calls left unchanged → both cop tests, `test_reports_without_correcting_explicit_receiver`, `..._safe_navigation_receiver`, `..._inline_def`, `..._splat`, `..._variable`, `..._array`, `..._no_arguments`, `..._inside_singleton_class`, `..._inside_class_new_block`, `..._inside_method`, `..._inside_conditional`, `..._after_semicolon`, `..._multiline_after_semicolon`, `..._inside_explicit_begin`, `..._heredoc_argument`, `..._interpolated_argument`, `..._comment_inside_arguments`, `..._used_as_value`; and `test_corrects_a_call_with_a_trailing_comment_and_keeps_the_comment`; and `test_corrects_sole_statement_and_each_statement_of_a_multi_statement_body`
 - Criterion 6, corrected source → both cop tests, `test_correction_parses_at_ruby_3_0_and_second_pass_changes_nothing`, `test_corrected_calls_leave_no_offense_and_uncorrectable_calls_keep_theirs`, `test_correction_moves_no_def`
 - Criterion 6a, several calls corrected together → `test/rubocop/cop/dragonruby/combined_correction_test.rb` `test_corrects_calls_of_both_cops_in_one_file`
 - Criterion 7, message and doc about privacy → both cop tests `test_message_names_the_engine_and_the_workaround_and_not_privacy`, and `test/docs_contract_test.rb` `test_docs_state_engine_does_not_enforce_privacy`

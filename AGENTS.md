@@ -7,7 +7,7 @@ A RuboCop plugin gem for developers of DragonRuby games. DragonRuby runs its own
 ## Domain
 
 - **Engine evidence**: a recorded fact that the engine fails on a construct: exact error text, project, engine build and workaround. Every cop has it in `docs/cops/dragonruby/<cop>.md`; a test fails without it.
-- **Correctable call**: a receiverless `private_class_method` or `public_class_method` call directly in a class or module body, on its own line, with only symbol or plain string literal arguments. Only a correctable call is rewritten into a `class << self` block. Any other call is reported and left alone.
+- **Correctable call**: a receiverless `private_class_method` or `public_class_method` call directly in a class or module body, on its own line, with no comment inside the call, and with only symbol or plain string literal arguments. Only a correctable call is rewritten into a `class << self` block. Any other call is reported and left alone.
 - The engine does not enforce privacy. The rewrite fixes the crash only, and the message and docs say so.
 - Only crashes or misbehaviour in the engine belong here. No style cops.
 

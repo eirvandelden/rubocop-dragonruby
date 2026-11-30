@@ -29,7 +29,7 @@ end
 
 `rubocop -a` rewrites a correctable call in place: `private_class_method :a, :b` becomes `class << self`, `private :a, :b`, `end` at the call's indentation. No `def` moves.
 
-A call is correctable when it is receiverless, sits directly in a class or module body, starts its line, and has only symbol or plain string literal arguments. Any other call is reported and left unchanged: an explicit or safe-navigation receiver, an inline `def`, a splat, a variable, an array, no arguments, a call inside `class << self`, `Class.new do`, a method, a conditional or an explicit `begin`, a call after `;`, a heredoc or interpolated argument, and a call used as a value.
+A call is correctable when it is receiverless, sits directly in a class or module body, starts its line, has no comment inside the call (a trailing comment after the call is kept), and has only symbol or plain string literal arguments. Any other call is reported and left unchanged: an explicit or safe-navigation receiver, an inline `def`, a splat, a variable, an array, no arguments, a call inside `class << self`, `Class.new do`, a method, a conditional or an explicit `begin`, a call after `;`, a heredoc or interpolated argument, a comment inside the call, and a call used as a value.
 
 ## Examples
 
