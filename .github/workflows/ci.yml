@@ -36,6 +36,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
+      - name: Pin the matrix Ruby
+        run: echo "${{ matrix.ruby-version }}" > .ruby-version
+
       - name: Set up Ruby
         uses: spinel-coop/setup-rv@main
         with:
