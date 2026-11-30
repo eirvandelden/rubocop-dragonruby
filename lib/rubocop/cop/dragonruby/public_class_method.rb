@@ -37,7 +37,7 @@ module RuboCop
 
         #: (RuboCop::AST::SendNode) -> bool
         def rewritable?(node)
-          !node.receiver && body_level?(node) && starts_line?(node) && literal_names?(node)
+          !node.receiver && body_level?(node) && starts_line?(node) && literal_names?(node) && !comment_inside?(node)
         end
 
         # The node is the class or module body, or a statement of its bare begin (no `begin` keyword).
@@ -66,6 +66,12 @@ module RuboCop
         #: (RuboCop::AST::Node) -> bool
         def plain_string?(name)
           name.str_type? && !name.heredoc?
+        end
+
+        # A rewrite rebuilds the call from its arguments, so a comment inside the call would be lost.
+        #: (RuboCop::AST::SendNode) -> bool
+        def comment_inside?(node)
+          processed_source.contains_comment?(node.source_range)
         end
 
         #: (RuboCop::AST::SendNode) -> String

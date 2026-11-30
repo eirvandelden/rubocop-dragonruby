@@ -19,7 +19,8 @@ module ClassMethodCopTests
     heredoc_argument: "class A\n  %<m>s(<<~NAME)\n    a\n  NAME\nend\n",
     interpolated_argument: "class A\n  %<m>s :\"a\#{1}\"\nend\n",
     interpolated_string_argument: "class A\n  %<m>s \"a\#{1}\"\nend\n",
-    used_as_value: "class A < %<m>s(:a)\nend\n"
+    used_as_value: "class A < %<m>s(:a)\nend\n",
+    comment_inside_arguments: "class A\n  %<m>s :a, # keep me\n    :b\nend\n"
   }.freeze #: Hash[Symbol, String]
 
   UNCORRECTABLE.each do |name, template|
