@@ -6,15 +6,28 @@ DragonRuby runs its own mRuby-based runtime, never the host CRuby. Code that pas
 
 ## Install
 
-Add the gem to the development group of your `Gemfile`, then enable the plugin in `.rubocop.yml`:
+The gem is not on RubyGems yet. Install it from GitHub.
 
-```yaml
-plugins:
-  - rubocop-dragonruby
+1. Add the gem to the development group of your `Gemfile`:
 
-AllCops:
-  TargetRubyVersion: 3.0
-```
+   ```ruby
+   group :development do
+     gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", require: false
+   end
+   ```
+
+2. Run `bundle install`.
+3. Enable the plugin in `.rubocop.yml`:
+
+   ```yaml
+   plugins:
+     - rubocop-dragonruby
+
+   AllCops:
+     TargetRubyVersion: 3.0
+   ```
+
+4. Run `bundle exec rubocop`. Add `-a` to apply the safe autocorrects.
 
 Set `TargetRubyVersion: 3.0`, the Ruby language level DragonRuby documents. The plugin ships no `TargetRubyVersion` and runs on host Ruby 3.4 or later whatever the engine runs.
 
