@@ -1,0 +1,11 @@
+DragonRuby/PrivateClassMethod:
+  Description: "DragonRuby's runtime has no `private_class_method`; use `class << self` with `private`."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: https://github.com/eirvandelden/rubocop-dragonruby/blob/main/docs/cops/dragonruby/private_class_method.md
+
+DragonRuby/PublicClassMethod:
+  Description: "DragonRuby's runtime has no `public_class_method`; use `class << self` with `public`."
+  Enabled: true
+  VersionAdded: "0.1"
+  Reference: https://github.com/eirvandelden/rubocop-dragonruby/blob/main/docs/cops/dragonruby/public_class_method.md

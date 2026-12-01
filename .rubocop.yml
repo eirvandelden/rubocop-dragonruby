@@ -1,0 +1,6 @@
+inherit_gem:
+  rubocop-eirvandelden:
+    - config/default.yml
+
+AllCops:
+  TargetRubyVersion: 3.0

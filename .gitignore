@@ -1,0 +1,8 @@
+/pkg/
+*.gem
+/sig/
+/.bundle/
+/tmp/
+
+.claude/
+.worktrees/
