@@ -17,7 +17,7 @@ class PluginTest < Minitest::Test
     refute @plugin.supported?(LintRoller::Context.new(engine: :standard))
   end
 
-  def test_rules_point_at_an_existing_default_yml_that_names_both_cops
+  def test_rules_point_at_an_existing_default_yml_that_names_the_cops
     rules = @plugin.rules(LintRoller::Context.new(engine: :rubocop))
     config = File.read(rules.value)
 
@@ -25,5 +25,6 @@ class PluginTest < Minitest::Test
     assert_equal :rubocop, rules.config_format
     assert_includes config, "DragonRuby/PrivateClassMethod:"
     assert_includes config, "DragonRuby/PublicClassMethod:"
+    assert_includes config, "DragonRuby/MrubyMethods:"
   end
 end

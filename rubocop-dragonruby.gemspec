@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
 
   spec.required_ruby_version = ">= 3.4"
 
-  spec.files = Dir["config/**/*.yml", "lib/**/*.rb", "docs/cops/**/*.md", "README.md"]
+  spec.files = Dir["config/**/*.yml", "lib/**/*.rb", "data/**/*.yml", "docs/cops/**/*.md", "README.md"]
 
   spec.metadata["default_lint_roller_plugin"] = "RuboCop::DragonRuby::Plugin"
   spec.metadata["rubygems_mfa_required"] = "true"

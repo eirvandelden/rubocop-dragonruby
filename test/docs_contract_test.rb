@@ -30,7 +30,8 @@ class DocsContractTest < Minitest::Test
   def test_contract_fails_for_a_doc_missing_a_field
     Dir.mktmpdir do |dir|
       File.write(File.join(dir, "thin_cop.md"), "## Evidence\n\n- Project: triple-triad\n")
-      problems = DocsContract.problems("DragonRuby/ThinCop", Pathname.new(dir))
+      rules = { "DragonRuby/ThinCop" => { error_text: /^- Error text: `/, privacy: false } }
+      problems = DocsContract.problems("DragonRuby/ThinCop", Pathname.new(dir), rules)
 
       assert_includes problems, "DragonRuby/ThinCop: missing field Error text"
       assert_includes problems, "DragonRuby/ThinCop: missing field Engine build"
@@ -38,12 +39,27 @@ class DocsContractTest < Minitest::Test
     end
   end
 
-  def test_docs_state_engine_does_not_enforce_privacy
-    dragonruby_cops.each do |cop|
-      doc = DOCS.join("#{DocsContract.underscore(cop.cop_name.split("/").last)}.md").read
+  def test_contract_fails_for_a_cop_without_a_contract_row
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "new_cop.md"), "## Evidence\n")
 
-      assert_includes doc, "does not enforce privacy", cop.cop_name
+      problems = DocsContract.problems("DragonRuby/NewCop", Pathname.new(dir))
+
+      assert_equal [ "DragonRuby/NewCop: no contract rule" ], problems
     end
+  end
+
+  def test_contract_fails_for_a_privacy_cop_without_the_statement
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "private_class_method.md"), full_doc("- Error text: `:a method missing on ~Class~.`"))
+      problems = DocsContract.problems("DragonRuby/PrivateClassMethod", Pathname.new(dir))
+
+      assert_equal [ "DragonRuby/PrivateClassMethod: missing privacy statement" ], problems
+    end
+  end
+
+  def test_every_cop_has_a_contract_row
+    assert_empty dragonruby_cops.map(&:cop_name) - DocsContract::RULES.keys
   end
 
   def test_readme_tells_consumers_to_target_ruby_3_0
@@ -54,5 +70,9 @@ class DocsContractTest < Minitest::Test
 
   def dragonruby_cops
     RuboCop::Cop::Registry.global.select { |cop| cop.department == :DragonRuby }
+  end
+
+  def full_doc(error_line)
+    "## Evidence\n\n#{error_line}\n- Project: x\n- Engine build: y\n\n## Workaround\n## Autocorrect\n## Examples\n"
   end
 end

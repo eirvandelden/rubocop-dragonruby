@@ -9,3 +9,13 @@ DragonRuby/PublicClassMethod:
   Enabled: true
   VersionAdded: "0.1"
   Reference: https://github.com/eirvandelden/rubocop-dragonruby/blob/main/docs/cops/dragonruby/public_class_method.md
+
+DragonRuby/MrubyMethods:
+  Description: "DragonRuby's runtime lacks core methods that CRuby has; reports a call to a method the engine build lacks."
+  Enabled: pending
+  VersionAdded: "0.1"
+  Reference: https://github.com/eirvandelden/rubocop-dragonruby/blob/main/docs/cops/dragonruby/mruby_methods.md
+  EngineVersion: "7.25"
+  DefinitionPaths:
+    - mygame/app/**/*.rb
+    - mygame/lib/**/*.rb
