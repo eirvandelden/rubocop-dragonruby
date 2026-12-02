@@ -109,15 +109,17 @@ class CliTest < Minitest::Test
   end
 
   def test_mruby_methods_is_off_without_new_cops
-    output, _status = run_project({ "mygame/app/main.rb" => STRFTIME }, config: project_yaml(""))
+    output, status = run_project({ "mygame/app/main.rb" => STRFTIME }, config: project_yaml(""))
 
     refute_includes output, "has no `strftime`"
+    assert_includes [ 0, 1 ], status.exitstatus, "RuboCop must inspect the file: #{output}"
   end
 
   def test_mruby_methods_is_off_with_new_cops_disable
-    output, _status = run_project({ "mygame/app/main.rb" => STRFTIME }, config: project_yaml("  NewCops: disable\n"))
+    output, status = run_project({ "mygame/app/main.rb" => STRFTIME }, config: project_yaml("  NewCops: disable\n"))
 
     refute_includes output, "has no `strftime`"
+    assert_includes [ 0, 1 ], status.exitstatus, "RuboCop must inspect the file: #{output}"
   end
 
   def test_mruby_methods_runs_with_new_cops_enable
