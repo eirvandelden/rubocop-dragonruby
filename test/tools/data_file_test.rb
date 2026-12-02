@@ -27,6 +27,15 @@ class DataFileTest < Minitest::Test
     end
   end
 
+  def test_store_orders_builds_by_version_not_by_text
+    in_tmpdir do |path|
+      file = MrubyMethodsTools::DataFile.new(path)
+      %w[10.0 7.25 6.53].each { |build| file.store(build, ENTRY) }
+
+      assert_equal %w[6.53 7.25 10.0], YAML.safe_load_file(path).keys
+    end
+  end
+
   def test_stored_entry_reads_back_through_engine_build
     in_tmpdir do |path|
       MrubyMethodsTools::DataFile.new(path).store("7.25", ENTRY)

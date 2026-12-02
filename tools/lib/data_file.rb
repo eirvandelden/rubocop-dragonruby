@@ -9,10 +9,10 @@ module MrubyMethodsTools
       @path = path.to_s
     end
 
-    # Replaces one build, keeps the others, writes builds in sorted order.
+    # Replaces one build, keeps the others, writes builds oldest version first.
     #: (String, Hash[String, untyped]) -> void
     def store(build, entry)
-      builds = stored.merge(build => entry).sort.to_h
+      builds = stored.merge(build => entry).sort_by { |name, _| Gem::Version.new(name) }.to_h
       File.write(@path, "---\n#{builds.map { |name, body| render(name, body) }.join}")
     end
 
