@@ -360,7 +360,7 @@ New:
 - `lib/rubocop/dragonruby/engine_build.rb`, `lib/rubocop/dragonruby/defined_names.rb`, `lib/rubocop/dragonruby/definition_files.rb` — the gem objects.
 - `data/mruby_methods.yml` — generated lists for 6.53 and 7.25.
 - `docs/cops/dragonruby/mruby_methods.md` — Evidence, Workaround, Autocorrect ("None: report only"), Examples, Limitations, Credit.
-- `tools/mruby_probe/app/main.rb`, `tools/mruby_probe/app/core_names.rb`, `tools/mruby_probe/cruby_names.rb`, `tools/lib/missing_method_list.rb`, `tools/lib/data_file.rb`, `tools/generate_mruby_methods` — tooling.
+- `tools/mruby_probe/app/main.rb`, `tools/mruby_probe/app/core_names.rb`, `tools/mruby_probe/cruby_names.rb`, `tools/lib/missing_method_list.rb`, `tools/lib/data_file.rb`, `tools/lib/generator.rb`, `tools/generate_mruby_methods` — tooling. (Built: the generator logic lives in `MrubyMethodsTools::Generator`, so the script stays thin wiring. `DataFile` writes the YAML by hand with indented sequences, because the repository's YAML linter rejects Psych's layout.)
 - `GLOSSARY.md` — the agreed terms (written at plan acceptance, own commit).
 - Tests: `test/rubocop/cop/dragonruby/mruby_methods_test.rb`, `test/rubocop/dragonruby/engine_build_test.rb`, `test/rubocop/dragonruby/defined_names_test.rb`, `test/rubocop/dragonruby/definition_files_test.rb`, `test/tools/missing_method_list_test.rb`, `test/tools/data_file_test.rb`, `test/tools/core_names_test.rb`, `test/tools/generate_mruby_methods_test.rb`, `test/gemspec_test.rb`.
 
@@ -429,6 +429,8 @@ Every commit carries `Co-Authored-By: MatheusRich <MatheusRich@users.noreply.git
 - Invariant: syntax error defines nothing, enforced by `DefinitionFiles` → `definition_files_test.rb` `test_a_file_with_a_syntax_error_defines_nothing`
 - Invariant: store and fetch round-trip → `data_file_test.rb` `test_stored_entry_reads_back_through_engine_build`
 - Invariant: host names ignore `RUBYOPT` → `generate_mruby_methods_test.rb` `test_host_names_ignore_a_rubyopt_require`
+
+Added while building: `test/support/docs_contract.rb` rules tests `test_every_cop_has_a_contract_row`, `test_contract_fails_for_a_cop_without_a_contract_row`, `test_contract_fails_for_a_privacy_cop_without_the_statement`; `generate_mruby_methods_test.rb` `test_removes_the_probe_output`; `mruby_methods_test.rb` `test_a_definition_in_a_definition_file_suppresses_the_offense`, `test_validate_config_raises_for_an_unknown_engine_version`; `gemspec_test.rb` `test_gem_does_not_ship_the_maintainer_tooling`. The two builds' lists are equal (163 names each), so `test_engine_version_selects_the_build` uses stubbed builds and the doc says the lists are equal.
 
 Per changed file, the unit tests expected:
 - `lib/rubocop/cop/dragonruby/mruby_methods.rb`: `reports a send on the selector`, `reports a safe-navigation send`, `reports nothing for a name the engine has`, `message names the build and the method`, `engine version selects the build`, `a definition in the linted file suppresses`, `skips names owned by other cops`, `does not autocorrect`, `external dependency checksum follows definition files`.
