@@ -144,7 +144,7 @@ classDiagram
   class MrubyMethods { validate_config() on_new_investigation() on_send(node) external_dependency_checksum() }
   class EngineBuild { fetch(version)$ missing?(name) to_s() }
   class DefinedNames { of(node)$ }
-  class DefinitionFiles { for(config, patterns)$ include?(name) checksum() }
+  class DefinitionFiles { for(config, patterns)$ include?(name) checksum() current?() }
 ```
 
 After, the maintainer tooling (not shipped):
@@ -245,12 +245,19 @@ The YAML loads once per process into a private class-level memo keyed by path.
 # define_method counts only with a symbol or string literal. A nil tree defines nothing.
 #: (RuboCop::AST::Node?) -> Set[Symbol]
 def self.of(node)
+
+# One definition node; `new` is private, so only `of` builds it.
+#: (RuboCop::AST::Node) -> void
+def initialize(node)
+
+#: () -> Array[Symbol]
+def names
 ```
 
 `RuboCop::DragonRuby::DefinitionFiles` (`lib/rubocop/dragonruby/definition_files.rb`) — knows the method names the definition paths define.
 
 ```ruby
-# One snapshot per RuboCop::Config object, so all fresh per-file cops of one team share it.
+# One snapshot per RuboCop::Config object and patterns, reused while it is current.
 #: (RuboCop::Config, Array[String]) -> DefinitionFiles
 def self.for(config, patterns)
 
@@ -263,9 +270,13 @@ def include?(name)
 # SHA256 over the sorted "path:content digest" lines.
 #: () -> String
 def checksum
+
+# True while the globs match the same files and each keeps its size and modification time.
+#: () -> bool
+def current?
 ```
 
-Private: `paths` (globs expanded against `base_dir`, sorted, unique), `names`, both memoised on the instance. `for` keeps snapshots in a private class-level `ObjectSpace::WeakKeyMap` keyed by the `RuboCop::Config` object (Ruby 3.3+; the gem needs 3.4), with the patterns as a second key. RuboCop keeps one config object per team (`Runner#mobilize_team`), so one run globs, reads, digests and parses each definition file once, however many files have hits. A later run, including one in `rubocop --server`, loads new config objects and so a fresh snapshot. The parse memo below the snapshot stays keyed by `[content digest, ruby_version, parser_engine]`. A file with a syntax error defines nothing.
+Private: `stamp` (each matching regular file with its size and modification time, taken at creation), `paths` (from the stamp), `sources` and `names`, memoised on the instance. Only regular files count: a directory or a broken symlink that matches a glob is skipped, and a file that cannot be read defines nothing. `for` keeps snapshots in a private class-level `ObjectSpace::WeakKeyMap` keyed by the `RuboCop::Config` object (Ruby 3.3+; the gem needs 3.4), with the patterns as a second key, and reuses a snapshot only while `current?` holds. RuboCop keeps one config object per team (`Runner#mobilize_team`), so one run reads and parses each definition file once; each linted file with a hit costs one glob and D stat calls. An editor server (`rubocop --lsp`) keeps one Config for its life and still sees each saved change, because the stamp changes. A file system with one-second timestamps can miss a same-size edit within that second. Names live in the snapshot; there is no process-wide parse memo. A file with a syntax error defines nothing.
 
 `RuboCop::DragonRuby` (existing, `lib/rubocop/dragonruby.rb`) gets `MRUBY_METHODS = PROJECT_ROOT.join("data", "mruby_methods.yml").freeze #: Pathname`.
 
@@ -274,6 +285,16 @@ Tooling (`tools/`, not shipped):
 - `tools/mruby_probe/app/core_names.rb` — `CoreNames::CLASSES` (the gist's 23 class names) and `CoreNames.list #: () -> Array[String]` (sorted, unique names over `instance_methods`, `private_instance_methods`, `methods`, `private_methods`, `singleton_methods`, as the gist). Must run on mRuby and CRuby.
 - `tools/mruby_probe/app/main.rb` — `tick(args)`: `require "app/core_names.rb"`, `args.gtk.write_file("methods.txt", CoreNames.list.join("\n"))`, `args.gtk.request_quit`. No logic.
 - `tools/mruby_probe/cruby_names.rb` — prints `RUBY_VERSION`, then `CoreNames.list`, one per line.
+- `CoreNames` also has `self.defined_names(name) #: (String) -> Array[Symbol]` and `self.names_of(core) #: (Module) -> Array[Symbol]`. They stay public: the probe runs on mRuby, which has no `private_class_method`.
+- `MrubyMethodsTools::Generator` (`tools/lib/generator.rb`) — runs the probe on an engine and on host CRubies, and stores the entry. Its `new` and `run` are the script's interface; it raises `Generator::Error` (missing list, failed host Ruby, missing or malformed `VERSION.txt`), which the script prints through `abort`.
+
+  ```ruby
+  #: (build: String, engine: String, rubies: Array[String], probe: String, data: String) -> void
+  def initialize(build:, engine:, rubies:, probe:, data:)
+
+  #: () -> void
+  def run
+  ```
 - `MrubyMethodsTools::MissingMethodList` (`tools/lib/missing_method_list.rb`) — computes one build's missing-method list.
 
   ```ruby
@@ -308,8 +329,8 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 ### Complexity
 
 - Per process: one YAML load (2 builds × about 165 names).
-- Per team (one per config per run, one per worker with `--parallel`): one `validate_config`; one `DefinitionFiles` snapshot: one glob, D file reads and digests (shared by the checksum and by every per-file cop), and at most D parses.
-- Per linted file: one `DefinedNames.of` walk, O(nodes); one Set lookup per send node. Only a hit asks `DefinitionFiles#include?`, which parses each unseen file content once per process.
+- Per team (one per config per run, one per worker with `--parallel`): one `validate_config`; one `DefinitionFiles` snapshot: one glob, D stat calls, D file reads and digests (shared by the checksum and by every per-file cop), and at most D parses.
+- Per linted file: one `DefinedNames.of` walk, O(nodes); one Set lookup per send node. Only the first hit in a file asks `DefinitionFiles.for`, which costs one glob and D stat calls and reuses the current snapshot.
 - Generator: one engine run plus one run per `--ruby`, then O(N log N) set work. Maintainers only.
 - No database.
 
@@ -337,7 +358,7 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 ## Design decisions
 
 - `validate_config` is RuboCop's own hook: `Team#initialize` calls it on each cop once per team (rubocop 1.93 `cop/team.rb`), and a `RuboCop::ValidationError` there prints `Error:` and exits 2. An error in `on_send` would only warn per file.
-- RuboCop builds a fresh cop per linted file (`Base#ready`), so the definition snapshot lives at class level, keyed by the team's config object; the parse memo below it is keyed by content.
+- RuboCop builds a fresh cop per linted file (`Base#ready`), so the definition snapshot lives at class level, keyed by the team's config object, and is checked against file stamps before reuse.
 - No `RESTRICT_ON_SEND`: the name set depends on `EngineVersion`. Cost: one Set lookup per send node.
 - The message names the build only by version; the doc carries the date and git commit.
 - The probe writes `methods.txt` with `args.gtk.write_file`, as the gist does with `$gtk`, avoiding a global variable.
@@ -422,7 +443,9 @@ Every commit carries `Co-Authored-By: MatheusRich <MatheusRich@users.noreply.git
 - Generator rewrites one build and keeps the other → `generate_mruby_methods_test.rb` `test_writes_the_build_entry_from_a_fake_engine_and_the_host_ruby`; real run → check: step 5 on both engines, recorded with `delivery-evidence`
 - Doc with evidence, limitation and credit → `docs_contract_test.rb` `test_every_cop_has_an_evidence_doc_with_error_text_project_build_and_workaround`; engine error text → check: `./dragonruby mygame --test <file>` on 6.53 and 7.25, recorded with `delivery-evidence`
 - False reports on a real game are known → check: step 11 on triple-triad with `EngineVersion: "6.53"`, every report classified and recorded with `delivery-evidence`
-- Invariant: content-keyed parse memo never stale, enforced by `DefinitionFiles` → `definition_files_test.rb` `test_a_changed_file_is_parsed_again`
+- Invariant: a snapshot is never stale, enforced by `DefinitionFiles#current?` and `.for` → `definition_files_test.rb` `test_a_changed_file_is_parsed_again`, `test_current_until_a_matching_file_changes`, `test_for_reads_again_when_a_file_changes_under_the_same_config`, `test_for_reads_again_when_a_file_is_added_or_removed_under_the_same_config`
+- Invariant: a matching path that is not a readable regular file defines nothing and raises nothing → `definition_files_test.rb` `test_a_broken_symlink_defines_nothing_and_raises_nothing`, `test_a_directory_matching_the_pattern_defines_nothing_and_raises_nothing`, `test_an_unreadable_file_defines_nothing_and_raises_nothing`
+- Invariant: a missing or malformed engine `VERSION.txt` ends the generator with a message, not a backtrace → `generate_mruby_methods_test.rb` `test_exits_with_a_message_when_the_engine_has_no_version_file`, `test_exits_with_a_message_when_the_version_file_lacks_date_or_git`
 - Invariant: one snapshot per config, enforced by `DefinitionFiles.for` → `definition_files_test.rb` `test_for_returns_one_snapshot_per_config`, `test_for_reads_again_for_a_new_config`
 - Invariant: `attr_writer` defines only the writer → `defined_names_test.rb` `test_attr_writer_defines_only_the_writer`
 - Invariant: the generator never reads a stale list → `generate_mruby_methods_test.rb` `test_fails_on_a_stale_list_when_the_engine_writes_nothing`
