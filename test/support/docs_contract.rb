@@ -39,6 +39,7 @@ module DocsContract
     missing << "missing privacy statement" if rule[:privacy] && !text.include?(PRIVACY)
     missing
   end
+  private_class_method :found
 
   #: (String) -> String
   def self.underscore(name)

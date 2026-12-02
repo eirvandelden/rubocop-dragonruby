@@ -16,6 +16,8 @@ module RuboCop
         node.each_node(:def, :defs, :alias, :send).flat_map { |found| new(found).names }.to_set
       end
 
+      private_class_method :new
+
       #: (RuboCop::AST::Node) -> void
       def initialize(node)
         @node = node

@@ -51,6 +51,7 @@ module CopRunner
     hash["AllCops"] = { "TargetRubyVersion" => TARGET_RUBY_VERSION, "NewCops" => "enable" }
     RuboCop::ConfigLoader.merge_with_default(RuboCop::Config.new(hash, CONFIG_PATH.to_s), CONFIG_PATH.to_s)
   end
+  private_class_method :build_config
 
   #: (Array[Class], RuboCop::Config) -> RuboCop::Cop::Team
   def self.team(cop_classes, config)
