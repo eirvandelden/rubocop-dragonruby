@@ -102,6 +102,44 @@ class DefinitionFilesTest < Minitest::Test
     end
   end
 
+  # An editor server (rubocop --lsp) keeps one Config for its whole life.
+  def test_for_reads_again_when_a_file_changes_under_the_same_config
+    in_project("app/a.rb" => "def scan; end") do |dir|
+      config = config_for(dir)
+
+      assert_includes Files.for(config, [ "app/*.rb" ]), :scan
+      File.write(File.join(dir, "app/a.rb"), "def strftime(format); end")
+
+      assert_includes Files.for(config, [ "app/*.rb" ]), :strftime
+      refute_includes Files.for(config, [ "app/*.rb" ]), :scan
+    end
+  end
+
+  def test_for_reads_again_when_a_file_is_added_or_removed_under_the_same_config
+    in_project("app/a.rb" => "def scan; end") do |dir|
+      config = config_for(dir)
+
+      assert_includes Files.for(config, [ "app/*.rb" ]), :scan
+      File.write(File.join(dir, "app/b.rb"), "def strftime; end")
+
+      assert_includes Files.for(config, [ "app/*.rb" ]), :strftime
+      File.delete(File.join(dir, "app/a.rb"))
+
+      refute_includes Files.for(config, [ "app/*.rb" ]), :scan
+    end
+  end
+
+  def test_current_until_a_matching_file_changes
+    in_project("app/a.rb" => "def scan; end") do |dir|
+      snapshot = files(dir, "app/*.rb")
+
+      assert_predicate snapshot, :current?
+      File.write(File.join(dir, "app/a.rb"), "def strftime(format); end")
+
+      refute_predicate snapshot, :current?
+    end
+  end
+
   def test_for_reads_again_for_a_new_config
     in_project("app/a.rb" => "def scan; end") do |dir|
       first = Files.for(config_for(dir), [ "app/*.rb" ])

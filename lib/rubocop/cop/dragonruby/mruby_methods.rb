@@ -61,9 +61,10 @@ module RuboCop
           @file_names.include?(name) || definition_files.include?(name)
         end
 
+        # Asked once per linted file: RuboCop builds a fresh cop for each file.
         #: () -> RuboCop::DragonRuby::DefinitionFiles
         def definition_files
-          RuboCop::DragonRuby::DefinitionFiles.for(config, Array(cop_config["DefinitionPaths"]))
+          @definition_files ||= RuboCop::DragonRuby::DefinitionFiles.for(config, Array(cop_config["DefinitionPaths"]))
         end
       end
     end
