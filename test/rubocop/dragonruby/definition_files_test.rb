@@ -30,6 +30,34 @@ class DefinitionFilesTest < Minitest::Test
     end
   end
 
+  def test_a_broken_symlink_defines_nothing_and_raises_nothing
+    in_project("app/a.rb" => "def scan; end") do |dir|
+      File.symlink(File.join(dir, "gone.rb"), File.join(dir, "app/broken.rb"))
+
+      assert_includes files(dir, "app/*.rb"), :scan
+      assert_kind_of String, files(dir, "app/*.rb").checksum
+    end
+  end
+
+  def test_a_directory_matching_the_pattern_defines_nothing_and_raises_nothing
+    in_project("app/a.rb" => "def scan; end") do |dir|
+      Dir.mkdir(File.join(dir, "app/folder.rb"))
+
+      assert_includes files(dir, "app/*.rb"), :scan
+      assert_kind_of String, files(dir, "app/*.rb").checksum
+    end
+  end
+
+  def test_an_unreadable_file_defines_nothing_and_raises_nothing
+    in_project("app/a.rb" => "def scan; end", "app/b.rb" => "def strftime; end") do |dir|
+      File.chmod(0o000, File.join(dir, "app/b.rb"))
+
+      assert_includes files(dir, "app/*.rb"), :scan
+      refute_includes files(dir, "app/*.rb"), :strftime
+      assert_kind_of String, files(dir, "app/*.rb").checksum
+    end
+  end
+
   def test_no_matching_files_define_nothing
     in_project({}) do |dir|
       refute_includes files(dir, "app/*.rb"), :scan

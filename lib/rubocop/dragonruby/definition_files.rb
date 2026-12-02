@@ -46,14 +46,24 @@ module RuboCop
         @names ||= sources.values.map { |source| parsed_names(source) }.reduce(Set.new, :|)
       end
 
+      # A path that cannot be read, such as a broken symlink or a file without permission, defines nothing.
       #: () -> Hash[String, String]
       def sources
-        @sources ||= paths.to_h { |path| [ path, File.read(path) ] }
+        @sources ||= paths.to_h { |path| [ path, read(path) ] }.compact
       end
 
+      # Only regular files: a directory or a broken symlink that matches a glob is not a definition file.
       #: () -> Array[String]
       def paths
-        @paths ||= @patterns.flat_map { |pattern| Dir.glob(File.expand_path(pattern, @base_dir)) }.uniq.sort
+        @paths ||= @patterns.flat_map { |pattern| Dir.glob(File.expand_path(pattern, @base_dir)) }
+                            .select { |path| File.file?(path) }.uniq.sort
+      end
+
+      #: (String) -> String?
+      def read(path)
+        File.read(path)
+      rescue SystemCallError
+        nil
       end
 
       #: (String) -> Set[Symbol]
