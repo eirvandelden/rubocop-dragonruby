@@ -6,3 +6,6 @@
 
 .claude/
 .worktrees/
+/tools/mruby_probe/methods.txt
+/tools/mruby_probe/logs/
+/tools/mruby_probe/errors/
