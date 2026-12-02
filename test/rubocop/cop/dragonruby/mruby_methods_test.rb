@@ -1,6 +1,18 @@
 require "test_helper"
 require "tmpdir"
 
+# Lets a test replace the shipped builds without redefining EngineBuild.fetch.
+module StubbedBuilds
+  class << self
+    attr_accessor :table
+  end
+
+  def fetch(version, **options)
+    StubbedBuilds.table ? StubbedBuilds.table.fetch(version) : super
+  end
+end
+RuboCop::DragonRuby::EngineBuild.singleton_class.prepend(StubbedBuilds)
+
 class MrubyMethodsTest < Minitest::Test
   COP = RuboCop::Cop::DragonRuby::MrubyMethods
   Build = RuboCop::DragonRuby::EngineBuild
@@ -91,11 +103,10 @@ class MrubyMethodsTest < Minitest::Test
   end
 
   def with_builds(builds)
-    original = Build.method(:fetch)
-    Build.define_singleton_method(:fetch) { |version, **| builds.fetch(version) }
+    StubbedBuilds.table = builds
     yield
   ensure
-    Build.define_singleton_method(:fetch, original)
+    StubbedBuilds.table = nil
   end
 
   def names(result)
