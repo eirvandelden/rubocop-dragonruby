@@ -60,6 +60,7 @@ Time.now.strftime("%Y")
 The cop matches the method name only, never the receiver. It has two kinds of mistake:
 
 - A false report: a game object with its own `scan` outside the definition paths is reported.
+- A false report: a DragonRuby state attribute whose name is on the list, such as `args.state.phase ||= :title`. The engine answers it through the state object's `method_missing`, so the call works, but `phase` is on the list (CRuby's `Numeric#phase`). `match`, `display`, `encoding`, `magnitude` and `test` are on the list too. The game has no class in which to define such a name. Rename the attribute to a name that is not on the list, or disable the cop for that line with `# rubocop:disable DragonRuby/MrubyMethods`.
 - A miss: a call by symbol (`send(:strftime)`, `method(:scan)`, `&:strftime`) is not reported.
 
 ## Credit
