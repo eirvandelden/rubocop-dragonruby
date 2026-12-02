@@ -53,6 +53,28 @@ class GenerateMrubyMethodsTest < Minitest::Test
     end
   end
 
+  def test_exits_with_a_message_when_the_engine_has_no_version_file
+    in_workspace(engine_writes: "map") do |space|
+      File.delete(File.join(space.dir, "VERSION.txt"))
+      _out, err, status = generate(space)
+
+      refute_predicate status, :success?
+      assert_includes err, "generate_mruby_methods: no VERSION.txt beside the engine"
+      refute_includes err, "from "
+    end
+  end
+
+  def test_exits_with_a_message_when_the_version_file_lacks_date_or_git
+    in_workspace(engine_writes: "map") do |space|
+      File.write(File.join(space.dir, "VERSION.txt"), "nothing useful\n")
+      _out, err, status = generate(space)
+
+      refute_predicate status, :success?
+      assert_includes err, "generate_mruby_methods: VERSION.txt has no date: or git: line"
+      refute_includes err, "from "
+    end
+  end
+
   def test_host_names_ignore_a_rubyopt_require
     in_workspace(engine_writes: "map") do |space|
       hook = File.join(space.dir, "hook.rb")

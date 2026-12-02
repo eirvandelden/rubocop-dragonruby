@@ -54,9 +54,20 @@ module MrubyMethodsTools
     # "7 Apr 2026, git 24ca6faf" from the engine's VERSION.txt.
     #: () -> String
     def label
-      text = File.read(File.join(File.dirname(@engine), "VERSION.txt"))
-      _weekday, month, day, _time, _zone, year = text[/^date: (.+)$/, 1].split
-      "#{day} #{month} #{year}, git #{text[/^git: (\h{8})/, 1]}"
+      text = version_text
+      date = text[/^date: (.+)$/, 1]
+      git = text[/^git: (\h{8})/, 1]
+      raise Error, "VERSION.txt has no date: or git: line." unless date && git
+
+      _weekday, month, day, _time, _zone, year = date.split
+      "#{day} #{month} #{year}, git #{git}"
+    end
+
+    #: () -> String
+    def version_text
+      File.read(File.join(File.dirname(@engine), "VERSION.txt"))
+    rescue SystemCallError
+      raise Error, "no VERSION.txt beside the engine."
     end
   end
 end
