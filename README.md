@@ -37,8 +37,31 @@ Every cop has a doc that names its engine evidence.
 
 - [DragonRuby/PrivateClassMethod](docs/cops/dragonruby/private_class_method.md): `private_class_method` is missing in the engine. Autocorrects to `class << self` with `private`.
 - [DragonRuby/PublicClassMethod](docs/cops/dragonruby/public_class_method.md): `public_class_method` is missing in the engine. Autocorrects to `class << self` with `public`.
+- [DragonRuby/MrubyMethods](docs/cops/dragonruby/mruby_methods.md): reports a call to a core method that CRuby has and the engine's mRuby lacks, such as `Time#strftime` or `String#scan`. Report only. Pending: enable it with `NewCops: enable` or `DragonRuby/MrubyMethods: Enabled: true`.
 
 The engine does not enforce privacy. The rewrite fixes the crash only.
+
+### DragonRuby/MrubyMethods options
+
+```yaml
+DragonRuby/MrubyMethods:
+  Enabled: true
+  EngineVersion: "7.25"
+  DefinitionPaths:
+    - mygame/app/**/*.rb
+    - mygame/lib/**/*.rb
+```
+
+- `EngineVersion`: the DragonRuby build your game runs on, `"6.53"` or `"7.25"` (default). Quote it. An unknown value stops RuboCop with an error that names the shipped builds.
+- `DefinitionPaths`: globs, relative to the directory of `.rubocop.yml`. A method name that these files or the linted file define is never reported.
+
+The cop matches method names only, never receivers. It can report a method of your own object that sits outside `DefinitionPaths`, and a state attribute such as `args.state.phase`, which the engine answers through `method_missing`. Rename such an attribute, or disable the cop for that line. The cop misses calls by symbol such as `send(:strftime)`. The doc lists the limits.
+
+The method lists come from a probe game run on each engine build, minus the names CRuby 3.4 and 4.0 have. They are in `data/mruby_methods.yml`.
+
+## Credit
+
+`DragonRuby/MrubyMethods` ports [MatheusRich's gist](https://gist.github.com/MatheusRich/8a128f44f8c35e31307131e3ea965660) (the probe game, the method list and the cop), with the author's permission.
 
 ## Development
 

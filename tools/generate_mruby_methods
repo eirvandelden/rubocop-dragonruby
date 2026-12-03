@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# Regenerates one build's missing-method list in data/mruby_methods.yml. Maintainers run it after each
+# new DragonRuby release; see AGENTS.md. Not shipped in the gem.
+require "optparse"
+require_relative "lib/generator"
+
+root = File.expand_path("..", __dir__)
+options = { rubies: [], probe: File.join(root, "tools/mruby_probe"), data: File.join(root, "data/mruby_methods.yml") }
+OptionParser.new do |parser|
+  parser.on("--build VERSION") { |value| options[:build] = value }
+  parser.on("--engine PATH") { |value| options[:engine] = value }
+  parser.on("--ruby PATH") { |value| options[:rubies] << value }
+  parser.on("--probe DIR") { |value| options[:probe] = value }
+  parser.on("--data PATH") { |value| options[:data] = value }
+end.parse!
+
+begin
+  MrubyMethodsTools::Generator.new(**options).run
+rescue MrubyMethodsTools::Generator::Error, KeyError, ArgumentError => error
+  abort "generate_mruby_methods: #{error.message}"
+end
