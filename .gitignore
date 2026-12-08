@@ -9,3 +9,6 @@
 /tools/mruby_probe/methods.txt
 /tools/mruby_probe/logs/
 /tools/mruby_probe/errors/
+/tools/regexp_probe/results.txt
+/tools/regexp_probe/logs/
+/tools/regexp_probe/errors/
