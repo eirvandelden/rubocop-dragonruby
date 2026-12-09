@@ -19,6 +19,7 @@ A RuboCop plugin gem for developers of DragonRuby games. DragonRuby runs its own
 - `bundle exec rake rbs:inline`: generate the ignored `sig/` from the `#:` comments. Nothing checks it; Steep is declined.
 - `bundle exec bundler-audit check --update`: audit gems.
 - `tools/generate_mruby_methods --build <version> --engine <path to dragonruby> --ruby <ruby 3.4> --ruby <ruby 4.0>`: regenerate one build's list in `data/mruby_methods.yml` after a new engine release. It runs the engine on `tools/mruby_probe` and each host Ruby with `--disable-gems`. Run it on a maintainer machine only.
+- `(cd "$(dirname <path to dragonruby>)" && ./dragonruby <repo>/tools/regexp_probe)`: run the regexp probe on one engine build. It writes `tools/regexp_probe/results.txt` with one line per case: every regexp case `RAISED NameError`, the control `OK`. Read it, then remove `results.txt`, `logs` and `errors` from the probe folder. Run it on a maintainer machine only.
 
 ## Gotchas
 
@@ -26,4 +27,5 @@ A RuboCop plugin gem for developers of DragonRuby games. DragonRuby runs its own
 - The tests never run the DragonRuby engine. Only the generator and the engine evidence do.
 - `tools/` is maintainer tooling and is not in the gem. Only `data/mruby_methods.yml` ships.
 - The two class-method cops share a shape and duplicate their private helpers on purpose. `DragonRuby/MrubyMethods` shares none of those helpers. Extract a mixin at the first change to a shared helper.
+- The probe files under `tools/` load on mruby and CRuby: they use only what both have, no `private_class_method`, and no regexp literal or `Regexp`/`MatchData` reference outside a lambda body.
 - Never name a cop helper `correctable?`: it clashes with `RuboCop::Cop::Base`.

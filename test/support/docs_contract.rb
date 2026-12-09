@@ -14,12 +14,14 @@ module DocsContract
     "^- Error text: " + [ "`:strftime method missing on ~Time~.`", "`:scan method missing on ~String~.`",
                           "`:public_send method missing on ~String~.`" ].map { |text| Regexp.escape(text) }.join(", ")
   ) #: Regexp
+  NO_REGEXP_ERROR = /^- Error text: `uninitialized constant Regexp`, `uninitialized constant MatchData`/ #: Regexp
   # Per cop: the pattern of the recorded engine error text, and whether the doc must say that the
   # engine does not enforce privacy. Each new cop adds its row.
   RULES = {
     "DragonRuby/PrivateClassMethod" => { error_text: CLASS_METHOD_ERROR, privacy: true },
     "DragonRuby/PublicClassMethod" => { error_text: CLASS_METHOD_ERROR, privacy: true },
-    "DragonRuby/MrubyMethods" => { error_text: MRUBY_METHODS_ERROR, privacy: false }
+    "DragonRuby/MrubyMethods" => { error_text: MRUBY_METHODS_ERROR, privacy: false },
+    "DragonRuby/NoRegexp" => { error_text: NO_REGEXP_ERROR, privacy: false }
   }.freeze #: Hash[String, Hash[Symbol, untyped]]
 
   #: (String, Pathname, ?Hash[String, Hash[Symbol, untyped]]) -> Array[String]

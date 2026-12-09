@@ -19,3 +19,9 @@ DragonRuby/MrubyMethods:
   DefinitionPaths:
     - mygame/app/**/*.rb
     - mygame/lib/**/*.rb
+
+DragonRuby/NoRegexp:
+  Description: "DragonRuby's runtime has no `Regexp` or `MatchData`; reports each regexp literal and each reference to either constant."
+  Enabled: pending
+  VersionAdded: "0.1"
+  Reference: https://github.com/eirvandelden/rubocop-dragonruby/blob/main/docs/cops/dragonruby/no_regexp.md
