@@ -152,6 +152,14 @@ class CliTest < Minitest::Test
     refute_predicate status, :success?
   end
 
+  def test_scan_on_a_regexp_literal_is_reported_once_with_new_cops_enable
+    source = "\"a\".scan(/a/)\n"
+    output, _status = run_project({ "mygame/app/main.rb" => source }, config: project_yaml("  NewCops: enable\n"))
+
+    assert_equal 1, output.scan("DragonRuby/NoRegexp").size
+    refute_includes output, "DragonRuby/MrubyMethods"
+  end
+
   private
 
   def run_rubocop(source, *flags, show_file: false)

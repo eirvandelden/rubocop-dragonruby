@@ -56,6 +56,8 @@ name.split(",")
 ## Limitations
 
 - The cop inspects every file. A CRuby-only file such as a test under `tests/` can use a regexp: exclude it in `.rubocop.yml`.
+- `DragonRuby/MrubyMethods` skips a call whose receiver or first argument is a regexp literal, because this cop reports the literal. The skip assumes this cop is on: with only `DragonRuby/MrubyMethods` enabled, `"a".scan(/a/)` gets no report.
+- A regexp held in a variable, a parenthesised literal `(/a/).match(s)` and a literal as second argument are still reported by `DragonRuby/MrubyMethods` by name.
 - A game that brings its own `Regexp`, for example through a C extension, should disable the cop.
 - A later engine build may add `Regexp`. Rerun the regexp probe on a new build.
 

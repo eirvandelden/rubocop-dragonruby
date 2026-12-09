@@ -40,7 +40,7 @@ Every cop has a doc that names its engine evidence.
 - [DragonRuby/MrubyMethods](docs/cops/dragonruby/mruby_methods.md): reports a call to a core method that CRuby has and the engine's mRuby lacks, such as `Time#strftime` or `String#scan`. Report only. Pending: enable it with `NewCops: enable` or `DragonRuby/MrubyMethods: Enabled: true`.
 - [DragonRuby/NoRegexp](docs/cops/dragonruby/no_regexp.md): the engine has no `Regexp` and no `MatchData`; reports each regexp literal and each reference to either constant. Report only. Pending: enable it with `NewCops: enable` or `DragonRuby/NoRegexp: Enabled: true`.
 
-`DragonRuby/NoRegexp` inspects every file: exclude CRuby-only files such as tests.
+`DragonRuby/MrubyMethods` skips a call whose receiver or first argument is a regexp literal, because `DragonRuby/NoRegexp` reports the literal. With only `DragonRuby/MrubyMethods` enabled, `"a".scan(/a/)` gets no report. `DragonRuby/NoRegexp` inspects every file: exclude CRuby-only files such as tests.
 
 The engine does not enforce privacy. The rewrite fixes the crash only.
 

@@ -5,7 +5,8 @@ module RuboCop
       # `String#scan`. The game's tests run on CRuby and pass; the engine stops when it reaches the call.
       # The cop reports a call whose method name the configured engine build lacks, unless the project
       # defines that name itself. It matches names only, never receivers, so it can report a method of
-      # the game's own object and can miss a call by symbol. It reports and never rewrites.
+      # the game's own object and can miss a call by symbol. It skips a call whose receiver or first
+      # argument is a regexp literal: `DragonRuby/NoRegexp` reports the literal. It reports and never rewrites.
       #
       # @example
       #   # bad
@@ -32,7 +33,7 @@ module RuboCop
         #: (RuboCop::AST::SendNode) -> void
         def on_send(node)
           name = node.method_name
-          return unless reportable?(name)
+          return if regexp_operand?(node) || !reportable?(name)
 
           add_offense(node.loc.selector || node, message: format(MSG, build: engine_build, name: name))
         end
@@ -49,6 +50,12 @@ module RuboCop
         #: () -> RuboCop::DragonRuby::EngineBuild
         def engine_build
           @engine_build ||= RuboCop::DragonRuby::EngineBuild.fetch(cop_config["EngineVersion"].to_s)
+        end
+
+        # DragonRuby/NoRegexp reports the regexp literal, the root cause, so the expression gets one report.
+        #: (RuboCop::AST::SendNode) -> bool
+        def regexp_operand?(node)
+          [ node.receiver, node.first_argument ].any? { |operand| operand&.regexp_type? }
         end
 
         #: (Symbol) -> bool
