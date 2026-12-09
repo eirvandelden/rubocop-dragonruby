@@ -6,7 +6,7 @@ module RegexpCases
   CASES = {
     "slash_literal" => -> { /a/ },
     "percent_r_literal" => -> { %r{a} },
-    "interpolated_literal" => -> { /#{"a"}/o },
+    "interpolated_literal" => ->(text = "a") { /#{text}/ },
     "regexp_constant" => -> { Regexp },
     "top_level_regexp_constant" => -> { ::Regexp },
     "regexp_new" => -> { Regexp.new("a") },
