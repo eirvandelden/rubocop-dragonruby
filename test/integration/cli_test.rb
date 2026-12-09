@@ -132,7 +132,7 @@ class CliTest < Minitest::Test
   def test_no_regexp_is_off_without_new_cops
     output, status = run_project({ "mygame/app/main.rb" => REGEXP }, config: project_yaml(""))
 
-    refute_includes output, "uninitialized constant Regexp"
+    refute_includes output, "C: DragonRuby/NoRegexp:"
     assert_includes [ 0, 1 ], status.exitstatus, "RuboCop must inspect the file: #{output}"
   end
 
