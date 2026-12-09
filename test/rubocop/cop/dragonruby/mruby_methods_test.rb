@@ -22,10 +22,28 @@ class MrubyMethodsTest < Minitest::Test
   end
 
   def test_reports_a_send_on_the_selector
-    offenses = run_cop(%(Time.now.strftime("%Y")\n"a".scan(/a/))).offenses
+    offenses = run_cop(%(Time.now.strftime("%Y")\n"a".scan("a"))).offenses
 
     assert_equal %w[strftime scan], offenses.map { |offense| offense.location.source }
     assert_equal [ 1, 2 ], offenses.map(&:line)
+  end
+
+  def test_skips_a_call_on_a_regexp_literal_receiver
+    assert_empty run_cop("/a/.match?(s)\n/a/ =~ s").offenses
+  end
+
+  def test_skips_a_call_with_a_regexp_literal_first_argument
+    assert_empty run_cop("\"a\".scan(/a/)\ns =~ /a/\ns&.match(/a/)").offenses
+  end
+
+  def test_reports_a_call_with_a_regexp_literal_second_argument
+    assert_equal [ "match" ], names(run_cop("s.match(\"a\", /b/)"))
+  end
+
+  def test_reports_a_call_whose_regexp_is_not_a_literal_operand
+    source = "\"a\".scan(\"a\")\ns.scan(pattern)\n(/a/).match(s)"
+
+    assert_equal %w[scan scan match], names(run_cop(source))
   end
 
   def test_reports_a_safe_navigation_send
@@ -54,7 +72,7 @@ class MrubyMethodsTest < Minitest::Test
   end
 
   def test_a_definition_in_the_linted_file_suppresses_the_offense
-    assert_empty run_cop("def scan(pattern); end\n\"a\".scan(/a/)").offenses
+    assert_empty run_cop("def scan(pattern); end\n\"a\".scan(\"a\")").offenses
   end
 
   def test_a_definition_in_a_definition_file_suppresses_the_offense
@@ -98,6 +116,10 @@ class MrubyMethodsTest < Minitest::Test
 
   private
 
+  def names(result)
+    result.offenses.map { |offense| offense.location.source }
+  end
+
   def build(version, *missing)
     Build.new(version, { "missing" => missing })
   end
@@ -107,10 +129,6 @@ class MrubyMethodsTest < Minitest::Test
     yield
   ensure
     StubbedBuilds.table = nil
-  end
-
-  def names(result)
-    result.offenses.map { |offense| offense.location.source }
   end
 
   def checksum(options)

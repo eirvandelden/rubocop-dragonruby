@@ -5,6 +5,7 @@ require "tmpdir"
 class CliTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   STRFTIME = "Time.now.strftime(\"%Y\")\n".freeze
+  REGEXP = "x = /a/\n".freeze
 
   def test_plugin_enables_both_cops
     output, status = run_rubocop(<<~RUBY)
@@ -126,6 +127,37 @@ class CliTest < Minitest::Test
     output, _status = run_project({ "mygame/app/main.rb" => STRFTIME }, config: project_yaml("  NewCops: enable\n"))
 
     assert_includes output, "DragonRuby/MrubyMethods"
+  end
+
+  def test_no_regexp_is_off_without_new_cops
+    output, status = run_project({ "mygame/app/main.rb" => REGEXP }, config: project_yaml(""))
+
+    refute_includes output, "C: DragonRuby/NoRegexp:"
+    assert_includes [ 0, 1 ], status.exitstatus, "RuboCop must inspect the file: #{output}"
+  end
+
+  def test_no_regexp_runs_when_selected_with_only
+    args = [ "--only", "DragonRuby/NoRegexp" ]
+    output, status = run_project({ "mygame/app/main.rb" => REGEXP }, config: project_yaml(""), args: args)
+
+    assert_includes output, "main.rb:1:5: C: DragonRuby/NoRegexp:"
+    refute_predicate status, :success?
+  end
+
+  def test_no_regexp_reports_a_literal_with_new_cops_enable
+    output, status = run_project({ "mygame/app/main.rb" => REGEXP }, config: project_yaml("  NewCops: enable\n"))
+
+    assert_includes output, "main.rb:1:5: C: DragonRuby/NoRegexp: DragonRuby's runtime has no `Regexp`"
+    refute_includes output, "DragonRuby/MrubyMethods"
+    refute_predicate status, :success?
+  end
+
+  def test_scan_on_a_regexp_literal_is_reported_once_with_new_cops_enable
+    source = "\"a\".scan(/a/)\n"
+    output, _status = run_project({ "mygame/app/main.rb" => source }, config: project_yaml("  NewCops: enable\n"))
+
+    assert_equal 1, output.scan("DragonRuby/NoRegexp").size
+    refute_includes output, "DragonRuby/MrubyMethods"
   end
 
   private

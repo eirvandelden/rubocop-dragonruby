@@ -39,6 +39,8 @@ None: report only. No replacement is certain.
 
 `private_class_method` and `public_class_method` are on the lists, and this cop skips them: `DragonRuby/PrivateClassMethod` and `DragonRuby/PublicClassMethod` own them and rewrite them.
 
+A call whose receiver or first argument is a regexp literal, such as `"a".scan(/a/)` or `s =~ /a/`, is skipped too: the engine fails on the literal first, and `DragonRuby/NoRegexp` reports it. The skip assumes `DragonRuby/NoRegexp` is on. With only this cop enabled, `"a".scan(/a/)` gets no report. A regexp in a variable, a parenthesised literal and a literal as second argument are still reported by name.
+
 ## Options
 
 - `EngineVersion` (default `"7.25"`): the engine build. Quote it. An unknown value stops RuboCop before it inspects any file and names the shipped builds, 6.53 and 7.25.
@@ -49,7 +51,7 @@ None: report only. No replacement is certain.
 ```ruby
 # bad
 Time.now.strftime("%Y")
-"a".scan(/a/)
+"a".scan("a")
 
 # good
 [1, 2].map { |number| number + 1 }
