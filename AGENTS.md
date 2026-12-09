@@ -19,7 +19,7 @@ A RuboCop plugin gem for developers of DragonRuby games. DragonRuby runs its own
 - `bundle exec rake rbs:inline`: generate the ignored `sig/` from the `#:` comments. Nothing checks it; Steep is declined.
 - `bundle exec bundler-audit check --update`: audit gems.
 - `tools/generate_mruby_methods --build <version> --engine <path to dragonruby> --ruby <ruby 3.4> --ruby <ruby 4.0>`: regenerate one build's list in `data/mruby_methods.yml` after a new engine release. It runs the engine on `tools/mruby_probe` and each host Ruby with `--disable-gems`. Run it on a maintainer machine only.
-- `(cd "$(dirname <path to dragonruby>)" && ./dragonruby <repo>/tools/regexp_probe)`: run the regexp probe on one engine build. It writes `tools/regexp_probe/results.txt` with one line per case: every regexp case `RAISED NameError`, the control `OK`. Read it, then remove `results.txt`, `logs` and `errors` from the probe folder. Run it on a maintainer machine only.
+- `(cd "$(dirname <path to dragonruby>)" && ./dragonruby <repo>/tools/regexp_probe)`: run the regexp probe on one engine build. It writes `tools/regexp_probe/results.txt` with one line per case: every regexp case `RAISED NameError`, every control `OK`. Read it, then remove `results.txt`, `logs` and `errors` from the probe folder. Run it on a maintainer machine only.
 
 ## Gotchas
 

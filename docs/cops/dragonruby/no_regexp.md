@@ -8,7 +8,7 @@ Reports each regexp literal and each reference to the top-level `Regexp` or `Mat
 - Project: the regexp probe in this repository (`tools/regexp_probe`); triple-triad (`eirvandelden/triple-triad`) is the first user and has no regexp in `mygame/`
 - Engine build: 6.53 (7 Apr 2026, git `24ca6faf`) and 7.25 (25 Oct 2026, git `3b429fe1`)
 
-The regexp probe ran once on each build on 8 Dec 2026 with `./dragonruby <repo>/tools/regexp_probe` from the engine's folder. On both builds every one of its 16 regexp cases raised `NameError` and the one control case returned `"bb"`:
+The regexp probe ran once on each build on 9 Dec 2026 with `./dragonruby <repo>/tools/regexp_probe` from the engine's folder. On both builds every one of its 16 regexp cases raised `NameError` and every one of its 7 control cases, the workaround methods with a string pattern, returned its CRuby value:
 
 | Construct | Result on 6.53 and 7.25 |
 | --- | --- |
@@ -17,7 +17,9 @@ The regexp probe ran once on each build on 8 Dec 2026 with `./dragonruby <repo>/
 | `defined?(Regexp)` | `NameError: uninitialized constant Regexp` (CRuby answers `nil`) |
 | `MatchData` | `NameError: uninitialized constant MatchData` |
 | `"a" =~ /a/`, `gsub`, `sub`, `split`, `index`, `[]` and `case … when` with a literal | `NameError: uninitialized constant Regexp` (the literal fails first) |
-| `"a".gsub("a", "bb")` (control, no regexp) | `"bb"` |
+| `"a".gsub("a", "bb")`, `"a".sub("a", "bb")` (controls) | `"bb"` |
+| `"abc".include?("b")`, `start_with?("a")`, `end_with?("c")` (controls) | `true` |
+| `"abc".index("b")`, `"a,b".split(",")` (controls) | `1`, `["a", "b"]` |
 
 The probe does not cover three rows, which a scratch run on 8 Dec 2026 recorded on both builds:
 
@@ -29,7 +31,7 @@ Maintainers reproduce the probe run, and recheck a new engine build, with the co
 
 ## Workaround
 
-Use String methods with a string pattern: `include?`, `start_with?`, `end_with?`, `index` and `split`. `gsub("a", "b")` and `sub` work with a string pattern on the engine.
+Use String methods with a string pattern: `include?`, `start_with?`, `end_with?`, `index`, `split`, `sub` and `gsub`. The regexp probe runs each of them with a string pattern on both builds.
 
 ```ruby
 name.start_with?("DR")

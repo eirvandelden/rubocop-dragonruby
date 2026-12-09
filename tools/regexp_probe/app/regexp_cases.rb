@@ -22,8 +22,15 @@ module RegexpCases
     "case_when_literal" => -> { case "a" when /a/ then 1 end }
   }.freeze #: Hash[String, ^() -> untyped]
   # Cases the engine runs: no regexp construct.
+  # Each control runs a String method that the docs name as the workaround, with a string pattern.
   CONTROLS = {
-    "gsub_string" => -> { "a".gsub("a", "bb") }
+    "gsub_string" => -> { "a".gsub("a", "bb") },
+    "sub_string" => -> { "a".sub("a", "bb") },
+    "include_string" => -> { "abc".include?("b") },
+    "start_with_string" => -> { "abc".start_with?("a") },
+    "end_with_string" => -> { "abc".end_with?("c") },
+    "index_string" => -> { "abc".index("b") },
+    "split_string" => -> { "a,b".split(",") }
   }.freeze #: Hash[String, ^() -> untyped]
 
   # One line per case: `name: OK <inspect>` or `name: RAISED <Class>: <message>`.
