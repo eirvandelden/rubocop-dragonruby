@@ -21,11 +21,12 @@ The regexp probe ran once on each build on 9 Dec 2026 with `./dragonruby <repo>/
 | `"abc".include?("b")`, `start_with?("a")`, `end_with?("c")` (controls) | `true` |
 | `"abc".index("b")`, `"a,b".split(",")` (controls) | `1`, `["a", "b"]` |
 
-The probe does not cover three rows, which a scratch run on 8 Dec 2026 recorded on both builds:
+The probe does not cover four facts, which a scratch run on 8 Dec 2026 recorded on both builds:
 
 - `x = /a/` at a file's top level, not rescued: `* ERROR: Exception while requiring tests/unrescued_literal.rb.`, then `uninitialized constant Regexp`, backtrace `tests/unrescued_literal.rb:1`.
 - A literal inside a method that is never called: the file loads.
-- `Object.const_defined?(:Regexp)` is `false`. `$~` and `$1` are `nil` without an error, so the cop ignores them.
+- `Object.const_defined?(:Regexp)` is `false`.
+- `$~` and `$1` are `nil` without an error, so the cop ignores them.
 
 Maintainers reproduce the probe run, and recheck a new engine build, with the command in `AGENTS.md`.
 
