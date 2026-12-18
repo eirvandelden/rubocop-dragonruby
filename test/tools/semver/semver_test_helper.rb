@@ -196,12 +196,15 @@ end
 VERSION_PATH = "lib/rubocop/dragonruby/version.rb".freeze
 LOCK_LINE = "%srubocop-dragonruby (%s)\n".freeze
 
-# Writes the four files a release stamps, all at one version.
+README_PIN = %(gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", tag: "%s", require: false\n).freeze
+
+# Writes the five files a release stamps, all at one version.
 def write_stamped_files(fixture, version, changelog: nil)
   fixture.write(VERSION_PATH,
 "module RuboCop\n  module DragonRuby\n    VERSION = \"#{version}\" #: String\n  end\nend\n")
   fixture.write("Gemfile.lock",
                 "PATH\n  specs:\n#{format(LOCK_LINE, '    ', version)}\nCHECKSUMS\n#{format(LOCK_LINE, '  ', version)}")
   fixture.write("config/default.yml", "DragonRuby/Thing:\n  VersionAdded: \"<<next>>\"\n")
+  fixture.write("README.md", "Install:\n\n    #{format(README_PIN, version)}\nOther gem: tag: \"9.9.9\"\n")
   fixture.write("CHANGELOG.md", changelog || "# Changelog\n\n## #{version} - 2026-01-01\n\n### Fixed\n- Old.\n")
 end

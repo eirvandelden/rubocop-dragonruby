@@ -37,6 +37,14 @@ class StampTest < Minitest::Test
     refute_includes @fixture.read("config/default.yml"), "<<next>>"
   end
 
+  def test_readme_pin_names_the_release
+    paths = apply
+
+    assert_includes paths, "README.md"
+    assert_includes @fixture.read("README.md"), format(README_PIN, "0.5.0")
+    assert_includes @fixture.read("README.md"), 'Other gem: tag: "9.9.9"'
+  end
+
   def test_apply_prepends_the_changelog_section_and_deletes_fragments
     fragment = Semver::Fragment.parse(fragment_text("minor"), path: "changelog.d/a.md")
     paths = apply(fragments: [ fragment ])

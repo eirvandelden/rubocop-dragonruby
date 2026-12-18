@@ -24,7 +24,7 @@ A RuboCop plugin gem for developers of DragonRuby games. DragonRuby runs its own
 
 ## Releases and versions
 
-Each merge to `main` cuts a semver release `X.Y.Z` with no `v` prefix: it stamps `lib/rubocop/dragonruby/version.rb`, both `rubocop-dragonruby (X.Y.Z)` lines in `Gemfile.lock` and `CHANGELOG.md`, tags the commit, moves the major tag and creates a GitHub Release. Never edit `lib/rubocop/dragonruby/version.rb` or `CHANGELOG.md` by hand, and never tag by hand.
+Each merge to `main` cuts a semver release `X.Y.Z` with no `v` prefix: it stamps `lib/rubocop/dragonruby/version.rb`, both `rubocop-dragonruby (X.Y.Z)` lines in `Gemfile.lock`, the `tag:` pin of the README install snippet and `CHANGELOG.md`, tags the commit, moves the major tag and creates a GitHub Release. Never edit `lib/rubocop/dragonruby/version.rb` or `CHANGELOG.md` by hand, and never tag by hand.
 
 Write one fragment per pull request: `changelog.d/<branch-slug>.md`. It starts with front matter that holds `level:`, then the sections `### Added`, `### Changed`, `### Fixed` and `### Upgrading`. A pull request without a fragment releases a patch, with the commit subjects as notes.
 

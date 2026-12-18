@@ -26,10 +26,25 @@ class ReleaseFlowTest < Minitest::Test
       Semver::Release.pending(repository: Semver::Repository.new(runner: @runner), today: Date.new(2026, 2, 3)).cut
     end
 
-    assert_includes @fixture.remote_tags, "1.3.0"
-    assert_includes @runner.releases.keys, "1.3.0"
-    assert_includes @fixture.read(VERSION_PATH), 'VERSION = "1.3.0"'
+    assert_released_files("1.3.0", "1.3")
     assert_includes @fixture.read("CHANGELOG.md"), "## 1.3.0 - 2026-02-03\n\n### Added\n- Shiny."
+    assert_equal "### Added\n- Shiny.", @runner.releases["1.3.0"]
+    assert_equal remote_commit("1.3.0"), remote_commit("1")
     refute_path_exists File.join(@fixture.dir, "changelog.d/feature.md")
+  end
+
+  private
+
+  def assert_released_files(version, major_minor)
+    assert_includes @fixture.read(VERSION_PATH), %(VERSION = "#{version}" #: String)
+    assert_includes @fixture.read("Gemfile.lock"), format(LOCK_LINE, "    ", version)
+    assert_includes @fixture.read("Gemfile.lock"), format(LOCK_LINE, "  ", version)
+    assert_includes @fixture.read("config/default.yml"), %(VersionAdded: "#{major_minor}")
+    assert_includes @fixture.read("README.md"), format(README_PIN, version)
+  end
+
+  # The commit a tag on the fixture's origin points at.
+  def remote_commit(tag)
+    @fixture.git(@fixture.dir, "ls-remote", "origin", "refs/tags/#{tag}", "refs/tags/#{tag}^{}").lines.last.split.first
   end
 end
