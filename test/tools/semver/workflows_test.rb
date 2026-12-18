@@ -38,4 +38,11 @@ class WorkflowsTest < Minitest::Test
 
     assert_empty third_party.grep_v(/@\h{40}\z/)
   end
+
+  def test_check_workflow_drops_the_checkout_credentials_before_it_runs_pull_request_code
+    checkout = workflow("changelog-check").dig("jobs", "check", "steps", 0)
+
+    assert checkout["with"].key?("persist-credentials")
+    refute checkout.dig("with", "persist-credentials")
+  end
 end

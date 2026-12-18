@@ -16,6 +16,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: spinel-coop/setup-rv@789f43073788bc826ed91610498297012e8e6438
