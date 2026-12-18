@@ -12,14 +12,16 @@ module Semver
     def self.cop_options(text)
       load_yaml(text) do |document|
         document.each_with_object({}) do |(cop, options), facts|
-          options.each { |key, value| facts["#{cop} #{key}"] = value.inspect unless SKIPPED_OPTIONS.include?(key) }
+          mapping(options).each do |key, value|
+            facts["#{cop} #{key}"] = value.inspect unless SKIPPED_OPTIONS.include?(key)
+          end
         end
       end
     end
 
     #: (String) -> Hash[String, String]
     def self.engine_builds(text)
-      load_yaml(text) { |document| document.transform_values { |build| Array(build["missing"]).join(", ") } }
+      load_yaml(text) { |document| document.transform_values { |build| Array(mapping(build)["missing"]).join(", ") } }
     end
 
     #: (String) -> Hash[String, String]
@@ -43,5 +45,13 @@ module Semver
     rescue Psych::Exception
       { "unparsed:yaml" => text }
     end
+
+    # A key with nothing under it loads as nil: read it as no options.
+    #: (untyped) -> Hash[String, untyped]
+    def self.mapping(value)
+      value.is_a?(Hash) ? value : {}
+    end
+
+    private_class_method :load_yaml, :mapping
   end
 end
