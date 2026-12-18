@@ -12,7 +12,7 @@ The gem is not on RubyGems yet. Install it from GitHub and pin a release tag. Ea
 
    ```ruby
    group :development do
-     gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", tag: "0.3.0", require: false
+     gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", tag: "0.4.0", require: false
    end
    ```
 
