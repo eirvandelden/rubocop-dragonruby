@@ -6,13 +6,13 @@ DragonRuby runs its own mRuby-based runtime, never the host CRuby. Code that pas
 
 ## Install
 
-The gem is not on RubyGems yet. Install it from GitHub.
+The gem is not on RubyGems yet. Install it from GitHub and pin a release tag. Each merge to `main` cuts a release; take the newest `X.Y.Z` from the GitHub Releases page, and read [CHANGELOG.md](CHANGELOG.md) before you update.
 
 1. Add the gem to the development group of your `Gemfile`:
 
    ```ruby
    group :development do
-     gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", require: false
+     gem "rubocop-dragonruby", github: "eirvandelden/rubocop-dragonruby", tag: "0.3.0", require: false
    end
    ```
 

@@ -14,4 +14,11 @@ class GemspecTest < Minitest::Test
 
     assert_empty spec.files.grep(%r{\Atools/})
   end
+
+  # Regression guard: the files list is an allow-list, so changelog fragments never ship.
+  def test_gem_does_not_ship_changelog_fragments
+    spec = Gem::Specification.load(File.join(ROOT, "rubocop-dragonruby.gemspec"))
+
+    assert_empty spec.files.grep(%r{\Achangelog\.d/})
+  end
 end
