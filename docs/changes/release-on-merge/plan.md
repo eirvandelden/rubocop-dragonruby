@@ -32,7 +32,7 @@ Each merge to `main` cuts a semver release `X.Y.Z` (no `v` prefix): it bumps `VE
 - Release tooling ported from appkit into `tools/semver/`, with tests in `test/tools/semver/`.
 - `.github/workflows/release.yml` and `.github/workflows/changelog-check.yml`.
 - Surface rules for this repository's public surface: cops, cop options, engine builds, gemspec runtime dependencies, `required_ruby_version`.
-- The release stamps `version.rb`, both `Gemfile.lock` lines, `"<<next>>"` in `config/default.yml`, and `CHANGELOG.md`.
+- The release stamps `version.rb`, both `Gemfile.lock` lines, `"<<next>>"` in `config/default.yml`, the README install pin, and `CHANGELOG.md`.
 - `CHANGELOG.md` with retro sections; retro tags `0.1.0`, `0.1.1`, `0.2.0`, `0.3.0` on `origin`.
 - This change's own fragment, `changelog.d/release-on-merge.md`, `level: minor`.
 - AGENTS.md section "Releases and versions"; README install snippet pins a tag and links `CHANGELOG.md`.
@@ -219,15 +219,19 @@ Repository-specific (appkit's module names and method shapes, new content):
   LOCKFILE = "Gemfile.lock" #: String
   COP_CONFIG = "config/default.yml" #: String
   CHANGELOG = "CHANGELOG.md" #: String
+  README = "README.md" #: String
+  README_PIN = /(gem "rubocop-dragonruby",[^\n]*\btag: ")\d+\.\d+\.\d+(")/ #: Regexp
 
   #: (version: Version, notes: String, fragments: Array[Fragment]) -> Array[String]
-  def self.apply(version:, notes:, fragments:)   # writes all four files, deletes the fragments, returns the paths
+  def self.apply(version:, notes:, fragments:)   # writes all five files, deletes the fragments, returns the paths
   #: (Version) -> void
   def self.write_version(version)                # appkit's body; replaces only the quoted value, so ` #: String` stays
   #: (Version) -> void
   def self.write_lockfile(version)               # both `  rubocop-dragonruby (X.Y.Z)` lines (PATH and CHECKSUMS)
   #: (Version) -> void
   def self.write_cop_config(version)             # every "<<next>>" becomes "X.Y"
+  #: (Version) -> void
+  def self.write_readme(version)                 # the `tag:` pin of the rubocop-dragonruby gem line only
   #: (String) -> void
   def self.write_changelog(notes)                # appkit's body
   ```
@@ -262,14 +266,14 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 ### Complexity
 
 - Release run: 1 tag list, 1 `git log` per pending fragment, 1 `gh release list`, 1 `gh` call per tag without a GitHub Release (4 on the first run, then 0 or 1), 1 `ls-remote` per major; each attempt adds 3 refresh calls, 3 publish calls and 1–2 `gh` calls, at most 3 attempts. O(fragments + missing releases + majors).
-- Stamp: 4 reads, 4 writes, one delete per fragment; each linear in file size.
+- Stamp: 5 reads, 5 writes, one delete per fragment; each linear in file size.
 - Check: 1 `merge-base`, 1 `diff`, 2 `git show` per changed path per matching rule (at most 10 for the three surface files), plus 1–2 per touched fragment.
 - No database; no query count applies.
 
 ### Invariants
 
 - A copied file is byte-equal to its appkit source, except `findings.rb` (`&block`) and `bin/surface` (usage path). Enforced by review against `git -C ~/Developer/appkit show origin/HEAD:<path>`; no test.
-- After a release commit, `VERSION`, both `Gemfile.lock` lines and the new tag hold the same `X.Y.Z`, and no `"<<next>>"` remains. Enforced by `Stamp.apply` in one commit and the atomic push in `Repository#publish`. Test: `stamp_test.rb`, `release_flow_test.rb`.
+- After a release commit, `VERSION`, both `Gemfile.lock` lines, the README install pin and the new tag hold the same `X.Y.Z`, and no `"<<next>>"` remains. Enforced by `Stamp.apply` in one commit and the atomic push in `Repository#publish`. Test: `stamp_test.rb`, `release_flow_test.rb`.
 - The release commit and its tag reach `origin` together or not at all; a rejected push leaves no local tag. Enforced by `Repository#push_atomic`. Test: `repository_test.rb`, `remote_test.rb`.
 - Only the "Cut the release" step sees the token, and checkout keeps no credentials. Enforced by `release.yml`. Test: `workflows_test.rb`.
 - A release run with no `X.Y.Z` tag merged into HEAD fails before it writes anything. Enforced by `Release::NoBaseline`. Test: `release_test.rb`.
@@ -288,6 +292,7 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 - Etienne picked design A at the design gate; his typed "accepted" on this plan closes that gate.
 - `required_ruby_version` gets its own rule id, `ruby`, so `gemspec_runtime` stays appkit's byte copy. An added line counts major and a removed line minor, the same as a runtime dependency; only "changed → major" was asked.
 - `Stamp` rewrites both `rubocop-dragonruby (X.Y.Z)` lines in `Gemfile.lock`: Bundler writes both, and a stale `CHECKSUMS` line contradicts the `PATH` line.
+- `Stamp` also rewrites the `tag:` pin of the README install snippet, added during review round 1: a pin written by hand went stale at the next merge. Only the `rubocop-dragonruby` gem line changes; another `tag:` in the README stays.
 - No `upstream.yml` hash test: it adds a step to every copy from appkit and guards nothing a review cannot see.
 - `NoBaseline` keeps appkit's message "run the retro first"; here the retro is the hand tagging in this plan.
 - Tests port to plain `Minitest::Test` with `require "test_helper"`; each `assert_not*` becomes its `refute*` form, the style this repository already uses. `ActiveSupport` stays out (rule 11).
@@ -321,7 +326,7 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 - `changelog.d/release-on-merge.md` — this change's fragment, `level: minor`, `### Added`.
 - `config/default.yml` — `VersionAdded` `"0.2"` for `DragonRuby/MrubyMethods`, `"0.3"` for `DragonRuby/NoRegexp`.
 - `AGENTS.md` — section "Releases and versions": fragment format, level meanings for this repository, rule ids, overrides, `"<<next>>"`, never edit `version.rb` or `CHANGELOG.md`, the Dependabot gemspec case; Commands gets `ruby tools/semver/bin/surface --base origin/main --head HEAD`; Gotchas notes `tools/semver/` is CRuby-only.
-- `README.md` — install snippet pins `tag: "X.Y.Z"`, says to take it from the newest GitHub Release, links `CHANGELOG.md`.
+- `README.md` — install snippet pins `tag: "X.Y.Z"`, says to take it from the newest GitHub Release, links `CHANGELOG.md`; each release rewrites the pin.
 - `GLOSSARY.md` — the agreed terms (separate commit at acceptance).
 - Not changed: `lib/rubocop/dragonruby/version.rb` (the first release stamps it), `Gemfile`, gemspec, `Rakefile` (its glob already finds `test/tools/semver/*_test.rb`).
 
@@ -376,7 +381,7 @@ Not checked: rubocop-dragonruby declined Steep and rbs_rails.
 - `VersionAdded` matches the retro versions → `test/tools/semver/changelog_file_test.rb` `test_version_added_matches_the_release_that_added_each_cop`
 - AGENTS.md names the fragment path, levels and hands-off files → `test/tools/semver/agent_rules_test.rb` `test_agents_md_names_fragment_folder_and_level_rules`
 - README pins a tag → `test/tools/semver/agent_rules_test.rb` `test_readme_install_snippet_pins_a_tag`
-- Invariant: stamped files and tag agree, enforced by `Stamp.apply` and `Repository#publish` → `test/tools/semver/stamp_test.rb` `test_apply_writes_both_lockfile_lines`, `release_flow_test.rb` above
+- Invariant: stamped files and tag agree, enforced by `Stamp.apply` and `Repository#publish` → `test/tools/semver/stamp_test.rb` `test_apply_writes_both_lockfile_lines`, `test_readme_pin_names_the_release`, `release_flow_test.rb` above
 - Invariant: release in plain Ruby, enforced by the loader requiring only the standard library → `test/tools/semver/release_test.rb` `test_release_builds_in_plain_ruby_without_active_support`, whose child Ruby runs with `--disable-gems` and without `RUBYOPT`, `BUNDLE_GEMFILE` and `BUNDLE_BIN_PATH`
 
 Per changed file, the unit tests expected (appkit's names where ported, all of appkit's tests for byte-copy files):
@@ -390,14 +395,14 @@ Per changed file, the unit tests expected (appkit's names where ported, all of a
 - `tools/semver/rule.rb`: `rule_test.rb` — rewritten on a test-local `Rule` with a lambda parser: added, removed and changed facts; a nil level is not detected; match follows the glob; a callable level sees the fact value; an `unparsed:` key is major.
 - `tools/semver/surface_change.rb`: `surface_change_test.rb` — `added_paths` and `snapshot_reads_paths` ported; rename is remove plus add, changes on `main` after the fork are ignored, an overridden rule line shows the reason, and a failing verdict names the file and level, all rebuilt on `config/default.yml` and `data/mruby_methods.yml`; plus the rule tests named above.
 - `tools/semver/check.rb`: `check_test.rb` — appkit's twelve, rebuilt on a cop change, plus the two named above.
-- `tools/semver/stamp.rb`: `stamp_test.rb` — `test_version_line_keeps_its_rbs_comment`, `test_apply_writes_both_lockfile_lines`, `test_next_placeholder_becomes_the_release_major_minor`, `test_apply_prepends_the_changelog_section_and_deletes_fragments`.
+- `tools/semver/stamp.rb`: `stamp_test.rb` — `test_version_line_keeps_its_rbs_comment`, `test_apply_writes_both_lockfile_lines`, `test_next_placeholder_becomes_the_release_major_minor`, `test_readme_pin_names_the_release`, `test_apply_prepends_the_changelog_section_and_deletes_fragments`.
 - `tools/semver/parsers.rb`: `parsers_test.rb` — `cops` lists top-level keys; `cop_options` skips Description, Reference, VersionAdded, VersionChanged; `cop_options` reads nested values such as `DefinitionPaths`; `engine_builds` ignores the engine label and cruby list; `required_ruby_version`; invalid YAML gives an `unparsed:` fact.
 - `.github/workflows/*.yml`: `workflows_test.rb` — appkit's four.
 - `tools/semver/bin/surface`: `surface_cli_test.rb` — the three tests named above.
 - `CHANGELOG.md`, `config/default.yml`: `changelog_file_test.rb` — `test_changelog_has_the_retro_sections_newest_first`, `test_version_added_matches_the_release_that_added_each_cop`.
 - `AGENTS.md`, `README.md`: `agent_rules_test.rb` — the two tests named above.
 
-Test setup: `GitFixture` (a tmp repo with a bare `origin`, signing off locally) and `FakeRunner` (real git, faked `gh`), ported from appkit to plain Minitest, with the git hook environment cleared at load; `write_stamped_files` builds the four stamped files. No network, no real `gh`.
+Test setup: `GitFixture` (a tmp repo with a bare `origin`, signing off locally) and `FakeRunner` (real git, faked `gh`), ported from appkit to plain Minitest, with the git hook environment cleared at load; `write_stamped_files` builds the five stamped files. No network, no real `gh`.
 
 ---
 Domain skills applied: software-design, glossary, diagrams, ruby-style, dependencies.
