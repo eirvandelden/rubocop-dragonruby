@@ -32,7 +32,7 @@ Write one fragment per pull request: `changelog.d/<branch-slug>.md`. It starts w
 - `level: minor`: a new cop, a new cop option, a new engine build, or a changed missing-method list of an existing build.
 - `level: major`: a removed cop, option or engine build, a changed cop default (`Enabled`, `EngineVersion` or any option), a changed `required_ruby_version`, or an added or changed gemspec runtime dependency. A consumer's lint run can gain an offense, so it is breaking.
 
-The `Changelog check` workflow fails a pull request whose diff sets a floor above its declared level. The rule ids are `cops`, `cop_options`, `engine_builds`, `gemspec` and `ruby`. To silence a rule, add `overrides:` to the fragment with the rule id and a reason, for example `overrides:` then `  cops: internal rename`. An override without a reason, or with an unknown id, fails the check.
+The `Changelog check` workflow fails a pull request whose diff sets a floor above its declared level. The rule ids are `cops`, `cop_options`, `engine_builds`, `gemspec` and `ruby`. To silence a rule, add `overrides:` to the fragment with the rule id and a reason, for example `overrides:` then `  gemspec: the constraint only widens the range`. A rename of a cop or an option is never such a case: a consumer's `.rubocop.yml` names the old one. An override without a reason, or with an unknown id, fails the check.
 
 - Use `"<<next>>"` as `VersionAdded` for a new cop. The release replaces it with the release's `major.minor`.
 - The surface rules read config, never behaviour. Judge a change of a cop's behaviour with the same config by hand.
